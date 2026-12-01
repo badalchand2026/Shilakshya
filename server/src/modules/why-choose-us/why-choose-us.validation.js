@@ -87,7 +87,11 @@ export const updateWhyChooseUsSchema = z.object({
 
     color: whyChooseUsFields.color.optional(),
 
-    sortOrder: whyChooseUsFields.sortOrder.optional(),
+    // No default here, otherwise an omitted sortOrder would reset to 0
+    sortOrder: z.coerce.number()
+        .int()
+        .min(0, "Sort order cannot be negative.")
+        .optional(),
 
     isPublished: booleanSchema.optional(),
 });

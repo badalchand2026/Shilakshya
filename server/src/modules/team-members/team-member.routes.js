@@ -22,6 +22,18 @@ const router = express.Router();
 // All routes require authentication and ADMIN role
 router.use(authenticate, authorizeRoles("ADMIN"));
 
+// Reject invalid IDs before any upload or database work
+router.param("id", (req, res, next, id) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid team member ID.",
+        });
+    }
+
+    next();
+});
+
 // Create team member
 router.post(
     "/",

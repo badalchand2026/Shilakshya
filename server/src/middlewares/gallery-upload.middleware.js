@@ -17,7 +17,12 @@ const storage = multer.diskStorage({
     },
 
     filename: (req, file, cb) => {
-        const extension = path.extname(file.originalname).toLowerCase();
+        // Derive the extension from the validated MIME type, not the client filename
+        const extension = ({
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+        })[file.mimetype];
 
         const uniqueName = `gallery-${Date.now()}-${Math.round(
             Math.random() * 1e9

@@ -33,6 +33,10 @@ import publicWhyChooseUsRoutes from "./modules/why-choose-us/public-why-choose-u
 import statisticsRoutes from "./modules/statistics/statistics.routes.js";
 import publicStatisticsRoutes from "./modules/statistics/public-statistics.routes.js";
 import processStepsRoutes from "./modules/process-steps/process-steps.routes.js";
+import analyticsRoutes from "./modules/analytics/analytics.routes.js";
+import mediaLibraryRoutes from "./modules/media-library/media-library.routes.js";
+import siteSettingsRoutes from "./modules/site-settings/site-settings.routes.js";
+import seoRoutes from "./modules/seo/seo.routes.js";
 import publicProcessStepsRoutes from "./modules/process-steps/public-process-steps.routes.js";
 
 
@@ -46,10 +50,15 @@ app.use("/uploads", express.static(uploadsPath));
 
 
 // Global Middlewares
-app.use(express.json());
+// Needed for correct client IPs (rate limiting) behind a reverse proxy
+if (process.env.TRUST_PROXY) {
+    app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+}
+
+app.use(express.json({ limit: "1mb" }));
 app.use(
     cors({
-        origin: "http://localhost:3000",
+        origin: process.env.CLIENT_URL || "http://localhost:3000",
         credentials: true,
     })
 );
@@ -129,6 +138,12 @@ app.use("/api/statistics", publicStatisticsRoutes);
 app.use("/api/process-steps/admin", processStepsRoutes);
 
 app.use("/api/process-steps", publicProcessStepsRoutes);
+
+// Analytics, media library, site settings and SEO tools
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/media-library/admin", mediaLibraryRoutes);
+app.use("/api/site", siteSettingsRoutes);
+app.use("/api/seo", seoRoutes);
 
 
 // Health Check

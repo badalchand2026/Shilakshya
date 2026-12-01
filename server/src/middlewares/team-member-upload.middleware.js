@@ -17,9 +17,16 @@ const storage = multer.diskStorage({
     },
 
     filename: (req, file, cb) => {
+        // Derive the extension from the validated MIME type, not the client filename
+        const extension = ({
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+        })[file.mimetype];
+
         const uniqueName = `team-${Date.now()}-${Math.round(
             Math.random() * 1e9
-        )}${path.extname(file.originalname).toLowerCase()}`;
+        )}${extension}`;
 
         cb(null, uniqueName);
     },
@@ -53,4 +60,23 @@ const upload = multer({
 });
 
 // Single profile image upload
-export const uploadTeamMemberImage = upload.single("image");
+const uploadSingle = upload.single("image");
+
+export const uploadTeamMemberImage = (req, res, next) => {
+    uploadSingle(req, res, (error) => {
+        if (error) {
+            const message =
+                error instanceof multer.MulterError &&
+                error.code === "LIMIT_FILE_SIZE"
+                    ? "Image size must not exceed 5 MB."
+                    : error.message || "Image upload failed.";
+
+            return res.status(400).json({
+                success: false,
+                message,
+            });
+        }
+
+        next();
+    });
+};

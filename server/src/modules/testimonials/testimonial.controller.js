@@ -14,6 +14,16 @@ import {
 } from "./testimonial.service.js";
 
 import { z } from "zod";
+import fs from "fs";
+
+// Delete uploaded files when the request is rejected
+const removeUploadedFiles = (files) => {
+    Object.values(files || {})
+        .flat()
+        .forEach((file) => {
+            fs.promises.unlink(file.path).catch(() => {});
+        });
+};
 
 // CREATE TESTIMONIAL
 export const createTestimonialController = async (req, res, next) => {
@@ -32,6 +42,8 @@ export const createTestimonialController = async (req, res, next) => {
         });
     } catch (error) {
         if (error instanceof z.ZodError) {
+            removeUploadedFiles(req.files);
+
             return res.status(400).json({
                 success: false,
                 message: error.issues[0]?.message || "Invalid testimonial data.",
@@ -134,6 +146,8 @@ export const updateTestimonialController = async (req, res, next) => {
         });
     } catch (error) {
         if (error instanceof z.ZodError) {
+            removeUploadedFiles(req.files);
+
             return res.status(400).json({
                 success: false,
                 message: error.issues[0]?.message || "Invalid testimonial data.",

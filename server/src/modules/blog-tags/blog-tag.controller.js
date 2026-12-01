@@ -11,6 +11,53 @@ import {
     updateBlogTagSchema,
 } from "./blog-tag.validation.js";
 
+// Convert errors into the correct HTTP response
+const handleTagError = (error, res, fallbackMessage) => {
+    if (error.name === "ZodError") {
+        return res.status(400).json({
+            success: false,
+            message: "Validation failed.",
+            errors: error.issues.map((issue) => ({
+                field: issue.path.join("."),
+                message: issue.message,
+            })),
+        });
+    }
+
+    // Invalid UUID passed to Prisma
+    if (error.code === "P2023") {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid tag ID.",
+        });
+    }
+
+    if (error.message === "Blog tag not found.") {
+        return res.status(404).json({
+            success: false,
+            message: error.message,
+        });
+    }
+
+    if (
+        error.message?.includes("already exists") ||
+        error.message?.includes("cannot be deleted") ||
+        error.code === "P2002"
+    ) {
+        return res.status(409).json({
+            success: false,
+            message: error.message,
+        });
+    }
+
+    console.error(fallbackMessage, error);
+
+    return res.status(500).json({
+        success: false,
+        message: fallbackMessage,
+    });
+};
+
 // Create blog tag
 export const createBlogTagController = async (req, res) => {
     try {
@@ -24,10 +71,7 @@ export const createBlogTagController = async (req, res) => {
             data: { tag },
         });
     } catch (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.message || "Failed to create blog tag.",
-        });
+        return handleTagError(error, res, "Failed to create blog tag.");
     }
 };
 
@@ -62,12 +106,7 @@ export const updateBlogTagController = async (req, res) => {
             data: { tag },
         });
     } catch (error) {
-        const statusCode = error.message === "Blog tag not found." ? 404 : 400;
-
-        return res.status(statusCode).json({
-            success: false,
-            message: error.message || "Failed to update blog tag.",
-        });
+        return handleTagError(error, res, "Failed to update blog tag.");
     }
 };
 
@@ -81,15 +120,6 @@ export const deleteBlogTagController = async (req, res) => {
             message: "Blog tag deleted successfully.",
         });
     } catch (error) {
-        let statusCode = 400;
-
-        if (error.message === "Blog tag not found.") {
-            statusCode = 404;
-        }
-
-        return res.status(statusCode).json({
-            success: false,
-            message: error.message || "Failed to delete blog tag.",
-        });
+        return handleTagError(error, res, "Failed to delete blog tag.");
     }
 };
