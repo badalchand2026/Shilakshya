@@ -10,6 +10,7 @@ export type FieldType =
   | "textarea"
   | "number"
   | "select"
+  | "combobox" // type a name; existing ones are suggested, a new name creates a new item in optionsFrom
   | "toggle"
   | "image"
   | "list" // list of short strings (chips)
