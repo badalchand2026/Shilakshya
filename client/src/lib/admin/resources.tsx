@@ -344,7 +344,7 @@ export const resources: Resource[] = [
     fields: [
       { name: "title", label: "Title", type: "text", required: true, full: true },
       { name: "slug", label: "Slug", type: "slug", slugFrom: "title", required: true },
-      { name: "categoryId", label: "Category", type: "select", required: true, optionsFrom: "project-categories" },
+      { name: "categoryId", label: "Category", type: "combobox", required: true, optionsFrom: "project-categories", help: "Type a category. A new name is created automatically." },
       { name: "completionDate", label: "Completion date", type: "date", required: true },
       sortOrderField,
       { name: "description", label: "Description", type: "textarea", required: true, rows: 5, full: true, help: "At least 10 characters." },
@@ -394,7 +394,7 @@ export const resources: Resource[] = [
     ],
     fields: [
       { name: "title", label: "Title", type: "text", required: true, full: true },
-      { name: "categoryId", label: "Category", type: "select", required: true, optionsFrom: "gallery-categories" },
+      { name: "categoryId", label: "Category", type: "combobox", required: true, optionsFrom: "gallery-categories", help: "Type a category. A new name is created automatically." },
       sortOrderField,
       { name: "description", label: "Description", type: "textarea", rows: 3, full: true, nullable: true },
       { name: "image", label: "Photo", type: "image", file: "image", imageKey: "imageUrl", required: true, full: true },
@@ -473,7 +473,7 @@ export const resources: Resource[] = [
       { name: "status", label: "Status", type: "select", required: true, defaultValue: "DRAFT", options: [{ value: "DRAFT", label: "Draft (hidden)" }, { value: "PUBLISHED", label: "Published" }] },
       { name: "excerpt", label: "Summary", type: "textarea", rows: 3, full: true, nullable: true, help: "Shown on the blog cards." },
       { name: "content", label: "Content", type: "richtext", full: true },
-      { name: "categoryId", label: "Category", type: "select", optionsFrom: "blog-categories", nullable: true },
+      { name: "categoryId", label: "Category", type: "combobox", optionsFrom: "blog-categories", nullable: true, help: "Type a category. A new name is created automatically." },
       { name: "readingTime", label: "Reading time (minutes)", type: "number", min: 1, defaultValue: 1 },
       { name: "tagIds", label: "Tags", type: "multiselect", optionsFrom: "blog-tags", full: true },
       { name: "featuredImage", label: "Featured image address", type: "url", nullable: true, full: true, picker: true, help: "Choose a picture from the media library, or paste a full web address (https://…)." },

@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, Plus, Search, Trash2 } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { resourceByKey, slugify } from "@/lib/admin/resources";
 import type { Field, ListResult, Option, Resource, Row, Values } from "@/lib/admin/types";
 import { useAdmin } from "./AdminProvider";
 import FieldInput from "./FieldInput";
-import { ConfirmDialog, Empty, Modal, Pager, Spinner } from "./ui";
+import { ConfirmDialog, Pager, Spinner } from "./ui";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Unable to reach the server. Please try again.");
 
@@ -21,7 +21,8 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [editing, setEditing] = useState<Row | "new" | null>(null);
+  const [selected, setSelected] = useState<Row | "new" | null>(null);
+  const [onDetail, setOnDetail] = useState(false); // phones show the list and the editor as two screens
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [busyDelete, setBusyDelete] = useState(false);
   const loadId = useRef(0);
@@ -129,6 +130,8 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
       toast(`${resource.singular[0].toUpperCase()}${resource.singular.slice(1)} deleted`);
       refreshCounts([resource.key]);
       setDeleting(null);
+      setSelected(null);
+      setOnDetail(false);
       if (view.rows.length === 1 && page > 1) setPage(page - 1);
       else void load();
     } catch (e) {
@@ -140,6 +143,33 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
   };
 
   const columns = resource.columns;
+  const thumbCol = columns[0] && columns[0].label === "" ? columns[0] : null;
+
+  // open the first record when nothing is open (like the live admin); never while adding a new one
+  useEffect(() => {
+    if (selected === null && view.rows.length > 0) setSelected(view.rows[0]);
+  }, [selected, view.rows]);
+
+  const openRow = (row: Row) => {
+    setSelected(row);
+    setOnDetail(true);
+  };
+  const startNew = () => {
+    setSelected("new");
+    setOnDetail(true);
+  };
+  const current = selected && selected !== "new" ? (view.rows.find((r) => r.id === selected.id) ?? null) : null;
+
+  // the open record vanished from the list (deleted, filtered out, other page): open the first one instead
+  useEffect(() => {
+    if (selected && selected !== "new" && !current && !loading) setSelected(view.rows[0] ?? null);
+  }, [selected, current, loading, view.rows]);
+  const currentIndex = current ? view.rows.findIndex((r) => r.id === current.id) : -1;
+  const statusOn = (row: Row) => {
+    const s = resource.status;
+    if (!s) return null;
+    return s.on ? row[s.key] === s.on : Boolean(row[s.key]);
+  };
 
   return (
     <>
@@ -148,129 +178,136 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
           <h2>{resource.title}</h2>
           <p>{resource.description}</p>
         </div>
-        <button type="button" className="adm-btn primary" onClick={() => setEditing("new")}>
-          <Plus /> Add {resource.singular}
-        </button>
       </div>
 
-      <div className="adm-bar">
-        {resource.search !== false && (
-          <div className="adm-search">
-            <Search aria-hidden />
-            <input className="adm-input" type="search" placeholder={`Search ${resource.title.toLowerCase()}…`} value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
+      <div className={`adm-split${onDetail ? " on-detail" : ""}`}>
+        <div className="adm-pane adm-pane-list">
+          <div className="adm-pane-top">
+            <button type="button" className="adm-btn primary sm" onClick={startNew}>
+              <Plus /> Add {resource.singular}
+            </button>
+            <span className="adm-count-note">{view.total}</span>
           </div>
-        )}
-        {resource.filters?.map((f) => (
-          <select
-            key={f.name}
-            className="adm-select"
-            style={{ width: "auto", minWidth: 150 }}
-            aria-label={f.label}
-            value={filters[f.name] ?? ""}
-            onChange={(e) => {
-              setFilters((cur) => ({ ...cur, [f.name]: e.target.value }));
-              setPage(1);
-            }}
-          >
-            <option value="">{f.label}</option>
-            {f.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        ))}
-        {loading && <Spinner />}
-      </div>
-
-      <div className="adm-card">
-        {error ? (
-          <div style={{ padding: 20 }}>
-            <div className="adm-alert" role="alert">
-              {error}{" "}
-              <button type="button" className="adm-btn sm" onClick={() => void load()} style={{ marginLeft: 8 }}>
-                Try again
-              </button>
+          {resource.search !== false && (
+            <div className="adm-pane-find">
+              <Search aria-hidden />
+              <input className="adm-input" type="text" placeholder={`Search ${resource.title.toLowerCase()}…`} value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
+              {search && (
+                <button type="button" className="adm-pane-find-x" aria-label="Clear search" onClick={() => setSearch("")}>
+                  ✕
+                </button>
+              )}
             </div>
-          </div>
-        ) : view.rows.length === 0 && !loading ? (
-          <Empty title={filtered ? "Nothing matches your search" : `No ${resource.title.toLowerCase()} yet`}>
-            {filtered ? "Try different words or clear the filters." : `Add your first ${resource.singular} with the button above.`}
-          </Empty>
-        ) : (
-          <div className="adm-table-wrap">
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  {columns.map((c, i) => (
-                    <th key={i} style={c.width ? { width: c.width } : undefined}>
-                      {c.label}
-                    </th>
+          )}
+          {resource.filters && resource.filters.length > 0 && (
+            <div className="adm-pane-filters">
+              {resource.filters.map((f) => (
+                <select
+                  key={f.name}
+                  className="adm-select"
+                  aria-label={f.label}
+                  value={filters[f.name] ?? ""}
+                  onChange={(e) => {
+                    setFilters((cur) => ({ ...cur, [f.name]: e.target.value }));
+                    setPage(1);
+                  }}
+                >
+                  <option value="">{f.label}</option>
+                  {f.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
                   ))}
-                  <th style={{ textAlign: "right" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.rows.map((row, index) => (
-                  <tr key={row.id}>
-                    {columns.map((c, i) => (
-                      <td key={i}>{c.render(row)}</td>
-                    ))}
-                    <td>
-                      <div className="adm-actions">
-                        {canReorder && (
-                          <>
-                            <button type="button" className="adm-btn ghost icon sm" disabled={index === 0} onClick={() => move(row, -1)} aria-label="Move up">
-                              <ArrowUp />
-                            </button>
-                            <button type="button" className="adm-btn ghost icon sm" disabled={index === view.rows.length - 1} onClick={() => move(row, 1)} aria-label="Move down">
-                              <ArrowDown />
-                            </button>
-                          </>
-                        )}
-                        {resource.status && (
-                          <button
-                            type="button"
-                            role="switch"
-                            className="adm-switch"
-                            style={{ alignSelf: "center" }}
-                            aria-checked={resource.status.on ? row[resource.status.key] === resource.status.on : Boolean(row[resource.status.key])}
-                            aria-label={`${resource.status.label?.[0] ?? "Published"}: ${resource.titleOf(row)}`}
-                            title={resource.status.label ? `${resource.status.label[0]} / ${resource.status.label[1]}` : "Show or hide on the website"}
-                            onClick={() => toggleStatus(row)}
-                          />
-                        )}
-                        <button type="button" className="adm-btn sm" onClick={() => setEditing(row)}>
-                          <Pencil /> Edit
-                        </button>
-                        {resource.canDelete && (
-                          <button type="button" className="adm-btn sm icon danger" onClick={() => setDeleting(row)} aria-label={`Delete ${resource.titleOf(row)}`}>
-                            <Trash2 />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {!error && view.total > 0 && <Pager page={view.page} pages={view.pages} total={view.total} label={view.total === 1 ? resource.singular : `${resource.singular}s`} onPage={setPage} />}
-      </div>
+                </select>
+              ))}
+            </div>
+          )}
 
-      {editing && (
-        <RecordForm
-          resource={resource}
-          row={editing === "new" ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            refreshCounts([resource.key]);
-            void load();
-          }}
-        />
-      )}
+          <div className="adm-pane-scroll">
+            {error ? (
+              <div className="adm-alert" role="alert" style={{ margin: 8 }}>
+                {error}{" "}
+                <button type="button" className="adm-btn sm" onClick={() => void load()} style={{ marginLeft: 8 }}>
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <>
+                {view.rows.map((row, i) => {
+                  const on = current?.id === row.id;
+                  const published = statusOn(row);
+                  return (
+                    <button key={row.id} type="button" className={`adm-lrow${on ? " on" : ""}`} onClick={() => openRow(row)}>
+                      <span className="adm-lrow-idx">{(view.page - 1) * limit + i + 1}</span>
+                      {thumbCol && <span className="adm-lrow-thumb">{thumbCol.render(row)}</span>}
+                      <span className="adm-lrow-ttl">{resource.titleOf(row)}</span>
+                      {published !== null && <span className={`adm-lrow-dot${published ? " live" : ""}`} title={published ? "Visible on the website" : "Hidden"} />}
+                    </button>
+                  );
+                })}
+                {loading && view.rows.length === 0 && (
+                  <p className="adm-pane-none">
+                    <Spinner />
+                  </p>
+                )}
+                {!loading && view.rows.length === 0 && (
+                  <p className="adm-pane-none">{filtered ? `Nothing matches your search.` : `No ${resource.title.toLowerCase()} yet – press Add ${resource.singular}.`}</p>
+                )}
+              </>
+            )}
+          </div>
+          {!error && view.pages > 1 && <Pager page={view.page} pages={view.pages} total={view.total} label={view.total === 1 ? resource.singular : `${resource.singular}s`} onPage={setPage} />}
+        </div>
+
+        <div className="adm-pane adm-pane-edit">
+          {selected === null || (selected !== "new" && !current) ? (
+            <div className="adm-pane-blank">
+              <p>{loading ? "Loading…" : `No ${resource.title.toLowerCase()} yet.`}</p>
+              {!loading && (
+                <button type="button" className="adm-btn primary" onClick={startNew}>
+                  <Plus /> Add {resource.singular}
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="adm-edit-top">
+                <button type="button" className="adm-btn ghost icon sm adm-back" aria-label="Back to the list" onClick={() => setOnDetail(false)}>
+                  <ChevronLeft />
+                </button>
+                <h3>{current ? resource.titleOf(current) : `New ${resource.singular}`}</h3>
+                <div className="adm-edit-acts">
+                  {current && canReorder && (
+                    <>
+                      <button type="button" className="adm-btn ghost icon sm" title="Move up" aria-label="Move up" disabled={currentIndex <= 0} onClick={() => move(current, -1)}>
+                        <ArrowUp />
+                      </button>
+                      <button type="button" className="adm-btn ghost icon sm" title="Move down" aria-label="Move down" disabled={currentIndex === view.rows.length - 1} onClick={() => move(current, 1)}>
+                        <ArrowDown />
+                      </button>
+                    </>
+                  )}
+                  {current && resource.canDelete && (
+                    <button type="button" className="adm-btn ghost icon sm danger-hover" title={`Delete this ${resource.singular}`} aria-label="Delete" onClick={() => setDeleting(current)}>
+                      <Trash2 />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <RecordForm
+                key={current ? String(current.id) : "new"}
+                resource={resource}
+                row={current}
+                onSaved={(savedId) => {
+                  refreshCounts([resource.key]);
+                  if (selected === "new") setSelected(savedId ? ({ id: savedId } as Row) : null);
+                  void load();
+                }}
+              />
+            </>
+          )}
+        </div>
+      </div>
 
       {deleting && (
         <ConfirmDialog
@@ -315,7 +352,7 @@ function initialValues(resource: Resource, row: Row | null): Values {
 const isEmpty = (f: Field, v: unknown) =>
   v === undefined || v === null || (typeof v === "string" && v.trim() === "") || (Array.isArray(v) && v.length === 0) || (f.type === "richtext" && !v);
 
-function RecordForm({ resource, row, onClose, onSaved }: { resource: Resource; row: Row | null; onClose: () => void; onSaved: () => void }) {
+function RecordForm({ resource, row, onSaved }: { resource: Resource; row: Row | null; onSaved: (savedId?: string) => void }) {
   const { toast } = useAdmin();
   const isEdit = row !== null;
   const [values, setValues] = useState<Values>(() => initialValues(resource, row));
@@ -336,7 +373,15 @@ function RecordForm({ resource, row, onClose, onSaved }: { resource: Resource; r
         .then((env) => {
           if (cancelled) return;
           const label = f.optionLabel ?? "name";
-          setOptions((o) => ({ ...o, [f.name]: source.parse(env).rows.map((r) => ({ value: r.id as string, label: String(r[label] ?? r.title ?? r.id) })) }));
+          const opts = source.parse(env).rows.map((r) => ({ value: r.id as string, label: String(r[label] ?? r.title ?? r.id) }));
+          setOptions((o) => ({ ...o, [f.name]: opts }));
+          // a combobox shows the saved item's name, not its id
+          if (f.type === "combobox") {
+            setValues((cur) => {
+              const hit = opts.find((x) => x.value === cur[f.name]);
+              return hit ? { ...cur, [f.name]: hit.label } : cur;
+            });
+          }
         })
         .catch(() => undefined);
     }
@@ -381,7 +426,7 @@ function RecordForm({ resource, row, onClose, onSaved }: { resource: Resource; r
     return found;
   };
 
-  const buildBody = (): FormData | string => {
+  const buildBody = (values: Values): FormData | string => {
     if (resource.multipart) {
       const fd = new FormData();
       for (const f of resource.fields) {
@@ -437,9 +482,35 @@ function RecordForm({ resource, row, onClose, onSaved }: { resource: Resource; r
     }
     setBusy(true);
     try {
-      await api(isEdit ? `${resource.endpoint}/${row!.id}` : resource.endpoint, { method: isEdit ? "PATCH" : "POST", body: buildBody() });
+      // typed names become ids: reuse a matching item, or create it first
+      const resolved: Values = { ...values };
+      for (const f of resource.fields.filter((x) => x.type === "combobox")) {
+        const typed = String(values[f.name] ?? "").trim();
+        if (!typed) {
+          resolved[f.name] = "";
+          continue;
+        }
+        const known = (options[f.name] ?? []).find((o) => o.label.toLowerCase() === typed.toLowerCase() || o.value === typed);
+        if (known) {
+          resolved[f.name] = known.value;
+          continue;
+        }
+        const source = resourceByKey(f.optionsFrom!);
+        if (!source) throw new Error("Unknown category source");
+        const made = await api<Record<string, unknown>>(source.endpoint, { method: "POST", body: JSON.stringify({ name: typed, slug: slugify(typed) }) });
+        const d = (made.data ?? {}) as Record<string, unknown>;
+        const item = typeof d.id === "string" ? d : Object.values(d).find((v) => v && typeof v === "object" && typeof (v as { id?: unknown }).id === "string");
+        const id = (item as { id?: string } | undefined)?.id;
+        if (!id) throw new Error("The category could not be created.");
+        resolved[f.name] = id;
+        setOptions((o) => ({ ...o, [f.name]: [...(o[f.name] ?? []), { value: id, label: typed }] }));
+      }
+      const env = await api<unknown>(isEdit ? `${resource.endpoint}/${row!.id}` : resource.endpoint, { method: isEdit ? "PATCH" : "POST", body: buildBody(resolved) });
       toast(isEdit ? "Changes saved" : `${resource.singular[0].toUpperCase()}${resource.singular.slice(1)} added`);
-      onSaved();
+      // a new record: try to find its id in the response so it opens straight away
+      const data = (env as { data?: Record<string, unknown> } | undefined)?.data;
+      const created = data && (typeof data.id === "string" ? data : Object.values(data).find((v) => v && typeof v === "object" && typeof (v as { id?: unknown }).id === "string"));
+      onSaved(isEdit ? undefined : ((created as { id?: string } | undefined)?.id ?? undefined));
     } catch (err) {
       if (err instanceof ApiError && Array.isArray(err.fieldErrors) && err.fieldErrors.length) {
         const mapped: Record<string, string> = {};
@@ -456,22 +527,8 @@ function RecordForm({ resource, row, onClose, onSaved }: { resource: Resource; r
   };
 
   return (
-    <Modal
-      title={isEdit ? `Edit ${resource.singular}` : `Add ${resource.singular}`}
-      size="wide"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="adm-btn" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" form="adm-record-form" className="adm-btn primary" disabled={busy}>
-            {busy ? "Saving…" : isEdit ? "Save changes" : `Add ${resource.singular}`}
-          </button>
-        </>
-      }
-    >
-      <form id="adm-record-form" onSubmit={submit} noValidate>
+    <form id="adm-record-form" className="adm-edit-form" onSubmit={submit} noValidate>
+      <div className="adm-edit-body">
         {formError && (
           <div className="adm-alert" role="alert" style={{ marginBottom: 16 }}>
             {formError}
@@ -496,7 +553,12 @@ function RecordForm({ resource, row, onClose, onSaved }: { resource: Resource; r
             </div>
           ))}
         </div>
-      </form>
-    </Modal>
+      </div>
+      <div className="adm-edit-foot">
+        <button type="submit" className="adm-btn primary" disabled={busy}>
+          {busy ? "Saving…" : isEdit ? "Save changes" : `Add ${resource.singular}`}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -60,6 +60,18 @@ export default function FieldInput({ field, value, onChange, error, options, fil
         </select>
       );
       break;
+    case "combobox":
+      control = (
+        <>
+          <input {...common} className="adm-input" type="text" list={`${id}-list`} autoComplete="off" placeholder={field.placeholder ?? "Type a name, or pick one"} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
+          <datalist id={`${id}-list`}>
+            {(options ?? []).map((o) => (
+              <option key={o.value} value={o.label} />
+            ))}
+          </datalist>
+        </>
+      );
+      break;
     case "toggle":
       return (
         <div className="adm-field">
