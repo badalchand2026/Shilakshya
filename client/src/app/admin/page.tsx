@@ -1,3 +1,8 @@
-export default function AdminHome() {
-  return <h1 className="text-2xl font-bold text-[#041E42]">Dashboard</h1>;
+import type { Metadata } from "next";
+import Dashboard from "@/components/admin/pages/Dashboard";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+export default function AdminDashboardPage() {
+  return <Dashboard />;
 }

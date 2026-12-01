@@ -426,3 +426,117 @@ model ProcessStep {
   @@index([isPublished])
   @@map("process_steps")
 }
+
+// ---------- Analytics (visitor tracking from the public website) ----------
+enum AnalyticsEventType {
+  PAGEVIEW
+  PAGE_LEAVE
+  PHONE_CLICK
+  EMAIL_CLICK
+  FORM_START
+  FORM_SUBMIT
+  OUTBOUND_CLICK
+}
+
+model AnalyticsEvent {
+  id          String             @id @default(uuid()) @db.Uuid
+  type        AnalyticsEventType
+  visitorId   String             @db.VarChar(64)
+  sessionId   String             @db.VarChar(64)
+  path        String             @db.VarChar(500)
+  referrer    String?            @db.VarChar(500)
+  target      String?            @db.VarChar(500)
+  durationMs  Int?
+  scrollDepth Int?
+  device      String?            @db.VarChar(20)
+  createdAt   DateTime           @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([sessionId])
+  @@map("analytics_events")
+}
+
+// ---------- Media library ----------
+model MediaAsset {
+  id           String   @id @default(uuid()) @db.Uuid
+  filename     String   @unique @db.VarChar(255)
+  url          String   @db.VarChar(500)
+  originalName String   @db.VarChar(255)
+  mimeType     String   @db.VarChar(100)
+  sizeBytes    Int
+  alt          String?  @db.VarChar(255)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("media_assets")
+}
+
+// ---------- Site settings, SEO and editable page text (one JSON document per section) ----------
+model SiteSetting {
+  key       String   @id @db.VarChar(100)
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+// ---------- SEO approvals (posts sent by an SEO agent wait here until an admin decides) ----------
+enum SeoSubmissionStatus {
+  PENDING
+  PUBLISHED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+model SeoSubmission {
+  id              String              @id @default(uuid()) @db.Uuid
+  title           String              @db.VarChar(255)
+  slug            String              @unique @db.VarChar(255)
+  excerpt         String?             @db.Text
+  content         Json?
+  featuredImage   String?             @db.VarChar(500)
+  imageAlt        String?             @db.VarChar(255)
+  metaTitle       String?             @db.VarChar(255)
+  metaDescription String?             @db.VarChar(500)
+  focusKeyword    String?             @db.VarChar(255)
+  status          SeoSubmissionStatus @default(PENDING)
+  note            String?             @db.Text
+  blogId          String?             @db.Uuid
+  submittedBy     String              @default("agent") @db.VarChar(100)
+  decidedAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("seo_submissions")
+}
+
+// ---------- Backlink tracker ----------
+enum BacklinkStatus {
+  TO_DO
+  IN_PROGRESS
+  SUBMITTED
+  LIVE
+  REJECTED
+  NOT_SUITABLE
+}
+
+model Backlink {
+  id          String         @id @default(uuid()) @db.Uuid
+  sourceUrl   String         @db.VarChar(1000)
+  domain      String         @db.VarChar(255)
+  targetPath  String         @default("/") @db.VarChar(500)
+  anchorText  String?        @db.VarChar(255)
+  status      BacklinkStatus @default(TO_DO)
+  notes       String?        @db.Text
+  submittedAt DateTime?
+  liveAt      DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status])
+  @@index([domain])
+  @@map("backlinks")
+}

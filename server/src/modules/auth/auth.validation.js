@@ -1,5 +1,5 @@
 
-import { email, z } from "zod";
+import { z } from "zod";
 
 export const registerSchema = z.object({
   fullName: z

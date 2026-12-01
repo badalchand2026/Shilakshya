@@ -188,7 +188,11 @@ export const updateGalleryItemController = async (req, res) => {
             });
         }
 
-        const validation = updateGallerySchema.safeParse(req.body);
+        // Allow image-only updates
+        const validation =
+            req.file && Object.keys(req.body).length === 0
+                ? { success: true, data: {} }
+                : updateGallerySchema.safeParse(req.body);
 
         if (!validation.success) {
             await removeUploadedFile(req.file);

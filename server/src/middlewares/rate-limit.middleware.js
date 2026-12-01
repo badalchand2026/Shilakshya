@@ -1,8 +1,12 @@
 
 import { rateLimit } from "express-rate-limit";
 
+// TEMPORARY: rate limiting is switched off. Delete this line (and the "skip" lines) to turn it back on.
+const SKIP_RATE_LIMIT = () => true;
+
 // Login rate limiter
 export const loginLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
@@ -15,6 +19,7 @@ export const loginLimiter = rateLimit({
 
 // Registration rate limiter
 export const registerLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 60 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
@@ -27,6 +32,7 @@ export const registerLimiter = rateLimit({
 
 // Forgot password rate limiter
 export const forgotPasswordLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 60 * 60 * 1000,
   limit: 3,
   standardHeaders: "draft-8",
@@ -39,6 +45,7 @@ export const forgotPasswordLimiter = rateLimit({
 
 // Verify OTP rate limiter
 export const verifyResetOtpLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
@@ -51,6 +58,7 @@ export const verifyResetOtpLimiter = rateLimit({
 
 // Reset password rate limiter
 export const resetPasswordLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
@@ -63,6 +71,7 @@ export const resetPasswordLimiter = rateLimit({
 
 // Refresh token rate limiter
 export const refreshLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 15 * 60 * 1000,
   limit: 30,
   standardHeaders: "draft-8",
@@ -76,8 +85,9 @@ export const refreshLimiter = rateLimit({
 
 // Global API rate limiter
 export const globalApiLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: 300,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
@@ -90,6 +100,7 @@ export const globalApiLimiter = rateLimit({
 
 // Contact form rate limiter
 export const contactLimiter = rateLimit({
+  skip: SKIP_RATE_LIMIT,
   windowMs: 60 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",

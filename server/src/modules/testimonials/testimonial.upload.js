@@ -16,9 +16,16 @@ const storage = multer.diskStorage({
     },
 
     filename: (req, file, cb) => {
+        // Derive the extension from the validated MIME type, not the client filename
+        const extension = ({
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+        })[file.mimetype];
+
         const uniqueName = `${Date.now()}-${Math.round(
             Math.random() * 1e9
-        )}${path.extname(file.originalname).toLowerCase()}`;
+        )}${extension}`;
 
         cb(null, uniqueName);
     },
@@ -49,7 +56,7 @@ const upload = multer({
     },
 });
 
-export const uploadTestimonialImages = upload.fields([
+const uploadFields = upload.fields([
     {
         name: "image",
         maxCount: 1,
@@ -59,3 +66,22 @@ export const uploadTestimonialImages = upload.fields([
         maxCount: 1,
     },
 ]);
+
+export const uploadTestimonialImages = (req, res, next) => {
+    uploadFields(req, res, (error) => {
+        if (error) {
+            const message =
+                error instanceof multer.MulterError &&
+                error.code === "LIMIT_FILE_SIZE"
+                    ? "Image size must not exceed 5 MB."
+                    : error.message || "Image upload failed.";
+
+            return res.status(400).json({
+                success: false,
+                message,
+            });
+        }
+
+        next();
+    });
+};
