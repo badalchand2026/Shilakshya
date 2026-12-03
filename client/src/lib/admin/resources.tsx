@@ -450,6 +450,7 @@ export const resources: Resource[] = [
     description: "Articles on the Blogs page.",
     group: "blog",
     endpoint: "/blogs/admin",
+    canDelete: true,
     paged: "server",
     pageSize: 15,
     search: true,

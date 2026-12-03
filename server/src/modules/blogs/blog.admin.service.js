@@ -400,3 +400,15 @@ export const updateBlog = async (blogId, blogData) => {
 
   return updatedBlog;
 };
+
+
+// delete blog (its tag links are removed by the database cascade)
+export const deleteBlog = async (blogId) => {
+  const blog = await prisma.blog.findUnique({ where: { id: blogId }, select: { id: true } });
+
+  if (!blog) {
+    throw new Error("BLOG_NOT_FOUND");
+  }
+
+  await prisma.blog.delete({ where: { id: blogId } });
+};
