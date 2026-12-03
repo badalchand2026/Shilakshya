@@ -1,6 +1,7 @@
 
 import {
   createBlog,
+  deleteBlog,
   getAllBlogs,
   getBlogById,
   updateBlog,
@@ -280,6 +281,45 @@ export const updateBlogController = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Something went wrong while updating the blog.",
+    });
+  }
+};
+
+
+// Delete blog controller
+export const deleteBlogController = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const isValidUUID =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    if (!isValidUUID.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid blog ID.",
+      });
+    }
+
+    await deleteBlog(id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Blog deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete Blog Error:", error);
+
+    if (error.message === "BLOG_NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: "Blog not found.",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while deleting the blog.",
     });
   }
 };
