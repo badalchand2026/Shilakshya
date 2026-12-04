@@ -1,3 +1,4 @@
+import Reveal from "@/components/motion/Reveal";
 import { assetUrl } from "@/lib/api";
 import type { MediaCoverage } from "@/types/media";
 
@@ -5,6 +6,7 @@ import type { MediaCoverage } from "@/types/media";
 export default function MediaFeature({ item }: { item: MediaCoverage }) {
   const hasImage = Boolean(item.imageUrl);
   return (
+    <Reveal>
     <a
       href={item.url}
       target="_blank"
@@ -35,5 +37,6 @@ export default function MediaFeature({ item }: { item: MediaCoverage }) {
         </span>
       )}
     </a>
+    </Reveal>
   );
 }

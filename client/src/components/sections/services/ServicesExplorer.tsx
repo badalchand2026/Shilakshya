@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronRight, X } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import { assetUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Service } from "@/types/service";
@@ -34,7 +35,7 @@ export default function ServicesExplorer({ services }: { services: Service[] }) 
   return (
     <>
       {categories.length > 1 && (
-        <div role="group" aria-label="Filter services by category" className="mb-12 flex flex-wrap justify-center gap-2 md:gap-4">
+        <Reveal direction="fade" role="group" aria-label="Filter services by category" className="mb-12 flex flex-wrap justify-center gap-2 md:gap-4">
           <button
             type="button"
             onClick={() => pick("all")}
@@ -54,22 +55,20 @@ export default function ServicesExplorer({ services }: { services: Service[] }) 
               {c}
             </button>
           ))}
-        </div>
+        </Reveal>
       )}
 
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
-        {visible.map((service) => {
+        {visible.map((service, index) => {
           const open = openId === service.id;
           return (
+            // The grid cell reveals; the card inside keeps its own hover and expand transitions.
+            <Reveal key={service.id} delay={(index % 3) * 110} className={cn(open && "md:col-span-2 lg:col-span-3")}>
             <div
-              key={service.id}
               ref={(el) => {
                 cards.current[service.id] = el;
               }}
-              className={cn(
-                "overflow-hidden rounded-xl bg-white shadow-md transition-all duration-500 hover:shadow-lg",
-                open && "md:col-span-2 lg:col-span-3",
-              )}
+              className="overflow-hidden rounded-xl bg-white shadow-md transition-all duration-500 hover:-translate-y-1 hover:shadow-lg"
             >
               {!open ? (
                 <button
@@ -147,6 +146,7 @@ export default function ServicesExplorer({ services }: { services: Service[] }) 
                 </div>
               )}
             </div>
+            </Reveal>
           );
         })}
       </div>

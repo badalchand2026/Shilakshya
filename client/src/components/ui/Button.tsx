@@ -11,7 +11,14 @@ const styles = {
 
 export default function Button({ href, variant = "gold", className, children }: Props) {
   return (
-    <Link href={href} className={cn("inline-block rounded-md px-6 py-3 font-semibold transition-colors", styles[variant], className)}>
+    <Link
+      href={href}
+      className={cn(
+        "inline-block rounded-md px-6 py-3 font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98]",
+        styles[variant],
+        className,
+      )}
+    >
       {children}
     </Link>
   );

@@ -1,5 +1,6 @@
 import { getTexts, pageMetadata } from "@/lib/site-content";
 import ContactForm from "@/components/forms/ContactForm";
+import Reveal from "@/components/motion/Reveal";
 import ContactInfoCards from "@/components/sections/contact/ContactInfoCards";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
@@ -20,7 +21,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <Container className="-mt-0 pt-8">
           <ContactInfoCards />
 
-          <div className="mt-10 grid overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-2">
+          <Reveal delay={150} className="mt-10 grid overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-2">
             <div className="p-6 sm:p-10 lg:p-14">
               <h2 className="inline-block border-b-4 border-navy-900 pb-2 text-3xl font-bold sm:text-4xl">
                 Contact <span className="text-gold-600">Us</span>
@@ -41,7 +42,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 allowFullScreen
               />
             </div>
-          </div>
+          </Reveal>
         </Container>
       </div>
     </>

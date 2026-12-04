@@ -1,3 +1,5 @@
+import CountUp from "@/components/motion/CountUp";
+import Reveal from "@/components/motion/Reveal";
 import type { Statistic } from "@/types/about";
 
 // Shown until the admin has published at least 4 statistics (same four numbers as the live site).
@@ -21,13 +23,13 @@ export default function StatsRow({ stats }: { stats: Statistic[] }) {
     <section className="py-12">
       <div className="mx-auto w-full max-w-6xl px-4">
         <dl className="flex flex-wrap justify-center gap-x-16 gap-y-8 text-center">
-          {items.map((item) => (
-            <div key={item.id} className="flex min-w-40 flex-1 flex-col-reverse">
+          {items.map((item, index) => (
+            <Reveal key={item.id} direction="zoom" delay={index * 120} className="flex min-w-40 flex-1 flex-col-reverse">
               <dt className="mt-2 text-base font-bold text-gray-900 sm:text-2xl">{item.label}</dt>
               <dd className="font-heading text-5xl font-bold sm:text-6xl" style={outline}>
-                {item.value}
+                <CountUp value={item.value} />
               </dd>
-            </div>
+            </Reveal>
           ))}
         </dl>
       </div>

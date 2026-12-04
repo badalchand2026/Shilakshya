@@ -1,6 +1,7 @@
 import { getTexts } from "@/lib/site-content";
 import { Award, ChartColumn, Clock, Leaf, Lightbulb, Shield, Target, TrendingUp, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 
 type Point = { icon: LucideIcon; text: string };
 
@@ -27,19 +28,19 @@ const values: { icon: LucideIcon; title: string; desc: string }[] = [
 
 function Heading({ lead, gold, children }: { lead: string; gold: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-16 text-center">
+    <Reveal className="mb-16 text-center">
       <h2 className="mb-4 text-4xl font-bold text-gray-900">
         {lead} <span className="bg-linear-to-r from-gold-500 to-[#8a6c14] bg-clip-text text-transparent">{gold}</span>
       </h2>
       <div className="mx-auto mb-6 h-1 w-60 bg-navy-900" />
       {children}
-    </div>
+    </Reveal>
   );
 }
 
 function Card({ icon: Icon, title, text, points }: { icon: LucideIcon; title: string; text: string; points: Point[] }) {
   return (
-    <article className="overflow-hidden rounded-lg bg-white shadow-lg transition duration-300 hover:scale-105">
+    <article className="h-full overflow-hidden rounded-lg bg-white shadow-lg transition duration-300 hover:scale-105">
       <div className="flex justify-center bg-navy-900 py-4 text-white">
         <Icon size={60} strokeWidth={1.5} aria-hidden />
       </div>
@@ -75,26 +76,33 @@ export default async function MissionVision() {
         </Heading>
 
         <div className="mb-16 grid gap-10 md:grid-cols-2">
-          <Card
-            icon={Target}
-            title="Our Mission"
-            text={t("about.mission.text")}
-            points={mission}
-          />
-          <Card
-            icon={ChartColumn}
-            title="Our Vision"
-            text={t("about.vision.text")}
-            points={vision}
-          />
+          <Reveal direction="left">
+            <Card
+              icon={Target}
+              title="Our Mission"
+              text={t("about.mission.text")}
+              points={mission}
+            />
+          </Reveal>
+          <Reveal direction="right" delay={150}>
+            <Card
+              icon={ChartColumn}
+              title="Our Vision"
+              text={t("about.vision.text")}
+              points={vision}
+            />
+          </Reveal>
         </div>
 
         <Heading lead="Our" gold="Core Values" />
 
         <ul className="grid grid-cols-1 gap-6 text-center md:grid-cols-3">
-          {values.map(({ icon: Icon, title, desc }) => (
-            <li
+          {values.map(({ icon: Icon, title, desc }, index) => (
+            <Reveal
+              as="li"
               key={title}
+              direction="zoom"
+              delay={(index % 3) * 120}
               className="group rounded-lg bg-white p-6 shadow-md transition-all duration-300 hover:scale-105 hover:bg-green-900"
             >
               <div className="mb-4 flex justify-center text-green-900 transition-all duration-300 group-hover:text-white">
@@ -102,7 +110,7 @@ export default async function MissionVision() {
               </div>
               <h3 className="mb-2 text-xl font-semibold text-gray-900 transition-all duration-300 group-hover:text-white">{title}</h3>
               <p className="text-gray-600 transition-all duration-300 group-hover:text-white">{desc}</p>
-            </li>
+            </Reveal>
           ))}
         </ul>
       </div>

@@ -14,7 +14,7 @@ export default function AuthCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-md animate-fade-in-up">
       <Link href="/" className="mb-8 block lg:hidden">
         <Image src="/images/logo.svg" alt="Shilakshya" width={200} height={56} priority className="h-24 w-auto" />
       </Link>

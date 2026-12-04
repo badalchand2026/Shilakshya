@@ -24,6 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${montserrat.variable} ${nunito.variable}`}>
+      <head>
+        {/* Scroll-reveal content stays visible if JavaScript is off (see components/motion/Reveal.tsx) */}
+        <noscript>
+          <style>{"[data-reveal]{opacity:1!important;transform:none!important;transition:none!important}"}</style>
+        </noscript>
+      </head>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>
