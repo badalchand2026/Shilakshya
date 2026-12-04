@@ -1,39 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mail, Phone, Search, Trash2 } from "lucide-react";
+import { Search } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { useAdmin } from "../AdminProvider";
-import { Badge, ConfirmDialog, Empty, Modal, Pager, Spinner, formatDateTime } from "../ui";
+import LeadCard, { INQUIRY_STATUS, SOURCE_LABEL, type Lead } from "../LeadCard";
+import { ConfirmDialog, Pager, Spinner } from "../ui";
 
-type Inquiry = {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string | null;
-  serviceRequired: string;
-  projectType: string;
-  projectDetails?: string;
-  privacyAccepted?: boolean;
-  status: string;
-  createdAt: string;
-  updatedAt?: string;
-};
-
-export const INQUIRY_STATUS: Record<string, { label: string; tone: "gold" | "info" | "ok" | "danger" }> = {
-  NEW: { label: "New", tone: "gold" },
-  IN_PROGRESS: { label: "In progress", tone: "info" },
-  CONTACTED: { label: "Contacted", tone: "info" },
-  COMPLETED: { label: "Completed", tone: "ok" },
-  REJECTED: { label: "Rejected", tone: "danger" },
-};
+// the sidebar, dashboard and analytics pages import this from here
+export { INQUIRY_STATUS };
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Unable to reach the server. Please try again.");
 
-/** Messages sent through the contact and quote forms: read them, track progress, reply and delete. */
+const blank = { name: "", phone: "", email: "", address: "", message: "", source: "meta-ads" };
+const PAGE_SIZE = 20;
+
+/** Enquiries from the website forms plus leads the team adds by hand. */
 export default function Inquiries() {
   const { toast, refreshCounts } = useAdmin();
-  const [rows, setRows] = useState<Inquiry[]>([]);
+  const [rows, setRows] = useState<Lead[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(1);
@@ -42,9 +27,12 @@ export default function Inquiries() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<Inquiry | null>(null);
+  const [deleting, setDeleting] = useState<Lead | null>(null);
   const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState(blank);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [open, setOpen] = useState(false);
   const loadId = useRef(0);
 
   useEffect(() => {
@@ -55,39 +43,62 @@ export default function Inquiries() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const load = useCallback(async () => {
-    const id = ++loadId.current;
-    setLoading(true);
-    setError("");
-    try {
-      const q = new URLSearchParams({ page: String(page), limit: "15" });
-      if (debounced) q.set("search", debounced);
-      if (status) q.set("status", status);
-      const { data } = await api<{ inquiries: Inquiry[]; pagination: { totalInquiries: number; totalPages: number } }>(`/contact/admin?${q}`);
-      if (id !== loadId.current) return;
-      setRows(data.inquiries);
-      setTotal(data.pagination.totalInquiries);
-      setPages(data.pagination.totalPages || 1);
-    } catch (e) {
-      if (id === loadId.current) setError(errorText(e));
-    } finally {
-      if (id === loadId.current) setLoading(false);
-    }
-  }, [page, debounced, status]);
+  const load = useCallback(
+    async (silent = false) => {
+      const id = ++loadId.current;
+      if (!silent) setLoading(true);
+      setError("");
+      try {
+        const q = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+        if (debounced) q.set("search", debounced);
+        if (status) q.set("status", status);
+        const { data } = await api<{ inquiries: Lead[]; pagination: { totalInquiries: number; totalPages: number } }>(`/contact/admin?${q}`);
+        if (id !== loadId.current) return;
+        setRows(data.inquiries);
+        setTotal(data.pagination.totalInquiries);
+        setPages(data.pagination.totalPages || 1);
+      } catch (e) {
+        if (id === loadId.current && !silent) setError(errorText(e));
+      } finally {
+        if (id === loadId.current) setLoading(false);
+      }
+    },
+    [page, debounced, status],
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // the list refreshes by itself every minute, but not while the tab is hidden
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!document.hidden) void load(true);
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const changeStatus = async (id: string, next: string) => {
+    const before = rows;
+    setRows((list) => list.map((q) => (q.id === id ? { ...q, status: next } : q)));
+    try {
+      await api(`/contact/admin/${id}/status`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+      toast("Status updated");
+      refreshCounts(["inquiries"]);
+    } catch (e) {
+      setRows(before);
+      toast(errorText(e), true);
+    }
+  };
 
   const remove = async () => {
     if (!deleting) return;
     setBusy(true);
     try {
       await api(`/contact/admin/${deleting.id}`, { method: "DELETE" });
-      toast("Inquiry deleted");
+      toast("Lead deleted");
       refreshCounts(["inquiries"]);
       setDeleting(null);
-      setOpen(null);
       if (rows.length === 1 && page > 1) setPage(page - 1);
       else void load();
     } catch (e) {
@@ -98,109 +109,148 @@ export default function Inquiries() {
     }
   };
 
+  const set = (k: keyof typeof blank, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError("");
+    if (!form.phone.trim() && !form.email.trim()) {
+      setFormError("Enter a phone number or an email (or both).");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api("/contact/admin", { method: "POST", body: JSON.stringify(form) });
+      setForm(blank);
+      toast("Lead added — your team can see it now.");
+      refreshCounts(["inquiries"]);
+      if (page !== 1 || debounced || status) {
+        setSearch("");
+        setStatus("");
+        setPage(1);
+      } else void load();
+    } catch (err) {
+      setFormError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filtered = Boolean(debounced || status);
+
   return (
     <>
       <div className="adm-head">
-        <div>
+        <div style={{ flex: 1, minWidth: 220 }}>
           <h2>Leads</h2>
-          <p>People who contacted you through the website forms. Newest first.</p>
+          <p>Enquiries from the website forms and the leads you add by hand.</p>
         </div>
       </div>
 
-      <div className="adm-bar">
-        <div className="adm-search">
-          <Search aria-hidden />
-          <input className="adm-input" type="search" placeholder="Search by name or email…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
-        </div>
-        <select
-          className="adm-select"
-          style={{ width: "auto", minWidth: 160 }}
-          aria-label="Filter by status"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">All statuses</option>
-          {Object.entries(INQUIRY_STATUS).map(([value, s]) => (
-            <option key={value} value={value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        {loading && <Spinner />}
+      <div className="adm-note" style={{ marginBottom: 16 }}>
+        Leads from the website forms appear here. You can also add a lead by hand so the whole team sees it. This list refreshes by itself every minute.
       </div>
 
-      <div className="adm-card">
-        {error ? (
-          <div style={{ padding: 20 }}>
-            <div className="adm-alert" role="alert">
-              {error}
+      <details className="adm-connect" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+        <summary>
+          <b>+ Add a lead manually</b>
+        </summary>
+        <form onSubmit={add} style={{ marginTop: 12 }} noValidate>
+          {formError && (
+            <div className="adm-alert" role="alert" style={{ marginBottom: 14 }}>
+              {formError}
             </div>
+          )}
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ml-name">Name *</label>
+            <input id="ml-name" className="adm-input" type="text" value={form.name} maxLength={100} required onChange={(e) => set("name", e.target.value)} />
+          </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ml-phone">Phone number</label>
+            <input id="ml-phone" className="adm-input" type="text" inputMode="tel" value={form.phone} maxLength={20} placeholder="98XXXXXXXX" onChange={(e) => set("phone", e.target.value)} />
+          </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ml-email">Email</label>
+            <input id="ml-email" className="adm-input" type="text" inputMode="email" value={form.email} maxLength={255} onChange={(e) => set("email", e.target.value)} />
+            <span className="adm-help">Enter a phone number or an email (or both).</span>
+          </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ml-address">Address</label>
+            <input id="ml-address" className="adm-input" type="text" value={form.address} maxLength={200} onChange={(e) => set("address", e.target.value)} />
+          </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ml-source">Where did this lead come from?</label>
+            <select id="ml-source" className="adm-select" value={form.source} onChange={(e) => set("source", e.target.value)}>
+              {Object.entries(SOURCE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ml-msg">Short message / notes</label>
+            <textarea id="ml-msg" className="adm-textarea" value={form.message} maxLength={600} rows={3} onChange={(e) => set("message", e.target.value)} />
+            <span className="adm-help">{form.message.length}/600</span>
+          </div>
+          <button className="adm-btn primary" type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Add lead"}
+          </button>
+        </form>
+      </details>
+
+      <section className="an-panel">
+        <h3>Enquiries{total ? ` (${total})` : ""}</h3>
+        <div className="sub">Website forms and leads added by the team</div>
+
+        <div className="adm-bar" style={{ marginBottom: 14 }}>
+          <div className="adm-search">
+            <Search aria-hidden />
+            <input className="adm-input" type="search" placeholder="Search by name or email…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search leads" />
+          </div>
+          <select
+            className="adm-select"
+            style={{ width: "auto", minWidth: 150 }}
+            aria-label="Filter by status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All statuses</option>
+            {Object.entries(INQUIRY_STATUS).map(([value, s]) => (
+              <option key={value} value={value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          {loading && <Spinner />}
+        </div>
+
+        {error ? (
+          <div className="adm-alert" role="alert">
+            {error}{" "}
+            <button type="button" className="adm-btn sm" onClick={() => void load()} style={{ marginLeft: 8 }}>
+              Try again
+            </button>
           </div>
         ) : rows.length === 0 && !loading ? (
-          <Empty title={debounced || status ? "No inquiries match" : "No inquiries yet"}>Messages from the website forms will appear here.</Empty>
+          <div className="an-empty">
+            <b>{filtered ? "No leads match" : "No enquiries yet"}</b>
+            {filtered ? "Try different words or clear the filters." : "They appear here as soon as someone submits a form on the website or you add a lead by hand."}
+          </div>
         ) : (
-          <div className="adm-table-wrap">
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  <th>From</th>
-                  <th>Service</th>
-                  <th>Received</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: "right" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((q) => {
-                  const s = INQUIRY_STATUS[q.status] ?? INQUIRY_STATUS.NEW;
-                  return (
-                    <tr key={q.id} style={{ cursor: "pointer" }} onClick={() => setOpen(q.id)}>
-                      <td>
-                        <span className="t">{q.fullName}</span>
-                        <span className="s">{q.email}</span>
-                      </td>
-                      <td>
-                        <span className="t" style={{ fontWeight: 500 }}>{q.serviceRequired}</span>
-                        <span className="s">{q.projectType}</span>
-                      </td>
-                      <td style={{ color: "var(--muted)", whiteSpace: "nowrap" }}>{formatDateTime(q.createdAt)}</td>
-                      <td>
-                        <Badge tone={s.tone}>{s.label}</Badge>
-                      </td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <div className="adm-actions">
-                          <button type="button" className="adm-btn sm" onClick={() => setOpen(q.id)}>
-                            Open
-                          </button>
-                          <button type="button" className="adm-btn sm icon danger" aria-label={`Delete inquiry from ${q.fullName}`} onClick={() => setDeleting(q)}>
-                            <Trash2 />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          rows.map((q) => <LeadCard key={q.id} lead={q} onStatus={(id, s) => void changeStatus(id, s)} onDelete={setDeleting} />)
+        )}
+
+        {!error && total > PAGE_SIZE && (
+          <div style={{ marginTop: 6 }}>
+            <Pager page={page} pages={pages} total={total} label={total === 1 ? "lead" : "leads"} onPage={setPage} />
           </div>
         )}
-        {!error && total > 0 && <Pager page={page} pages={pages} total={total} label={total === 1 ? "inquiry" : "inquiries"} onPage={setPage} />}
-      </div>
+      </section>
 
-      {open && (
-        <InquiryDetail
-          id={open}
-          onClose={() => setOpen(null)}
-          onChanged={() => {
-            void load();
-            refreshCounts(["inquiries"]);
-          }}
-          onDelete={(q) => setDeleting(q)}
-        />
-      )}
       {deleting && (
         <ConfirmDialog
           title="Delete lead?"
@@ -209,103 +259,11 @@ export default function Inquiries() {
           onConfirm={remove}
           message={
             <>
-              The inquiry from <b>{deleting.fullName}</b> will be removed permanently.
+              The lead from <b>{deleting.fullName}</b> will be removed permanently.
             </>
           }
         />
       )}
     </>
-  );
-}
-
-function InquiryDetail({ id, onClose, onChanged, onDelete }: { id: string; onClose: () => void; onChanged: () => void; onDelete: (q: Inquiry) => void }) {
-  const { toast } = useAdmin();
-  const [q, setQ] = useState<Inquiry | null>(null);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    api<{ inquiry: Inquiry }>(`/contact/admin/${id}`)
-      .then((env) => !cancelled && setQ(env.data.inquiry))
-      .catch((e) => !cancelled && setError(errorText(e)));
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  const changeStatus = async (next: string) => {
-    if (!q) return;
-    setSaving(true);
-    try {
-      await api(`/contact/admin/${q.id}/status`, { method: "PATCH", body: JSON.stringify({ status: next }) });
-      setQ({ ...q, status: next });
-      toast("Status updated");
-      onChanged();
-    } catch (e) {
-      toast(errorText(e), true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal title="Inquiry" onClose={onClose}>
-      {error ? (
-        <div className="adm-alert">{error}</div>
-      ) : !q ? (
-        <div style={{ textAlign: "center", padding: 24 }}>
-          <Spinner />
-        </div>
-      ) : (
-        <>
-          <dl className="adm-kv">
-            <dt>Name</dt>
-            <dd>{q.fullName}</dd>
-            <dt>Email</dt>
-            <dd>
-              <a href={`mailto:${q.email}`} style={{ color: "var(--brand-text)", textDecoration: "underline" }}>
-                {q.email}
-              </a>
-            </dd>
-            <dt>Phone</dt>
-            <dd>{q.phone ? <a href={`tel:${q.phone}`}>{q.phone}</a> : "Not provided"}</dd>
-            <dt>Service</dt>
-            <dd>{q.serviceRequired}</dd>
-            <dt>Project type</dt>
-            <dd>{q.projectType}</dd>
-            <dt>Received</dt>
-            <dd>{formatDateTime(q.createdAt)}</dd>
-            <dt>Details</dt>
-            <dd style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{q.projectDetails}</dd>
-          </dl>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
-            <label className="adm-label" htmlFor="adm-inq-status">
-              Status
-            </label>
-            <select id="adm-inq-status" className="adm-select" style={{ width: "auto", minWidth: 160 }} value={q.status} disabled={saving} onChange={(e) => changeStatus(e.target.value)}>
-              {Object.entries(INQUIRY_STATUS).map(([value, s]) => (
-                <option key={value} value={value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <span className="adm-grow" style={{ flex: 1 }} />
-            <a className="adm-btn" href={`mailto:${q.email}?subject=${encodeURIComponent("Your inquiry to Shilakshya")}`}>
-              <Mail /> Reply by email
-            </a>
-            {q.phone && (
-              <a className="adm-btn" href={`tel:${q.phone}`}>
-                <Phone /> Call
-              </a>
-            )}
-            <button type="button" className="adm-btn danger" onClick={() => onDelete(q)}>
-              <Trash2 /> Delete
-            </button>
-          </div>
-        </>
-      )}
-    </Modal>
   );
 }
