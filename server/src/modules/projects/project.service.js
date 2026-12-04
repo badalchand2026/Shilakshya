@@ -264,3 +264,23 @@ export const deleteProject = async (projectId) => {
         imageUrl: existingProject.imageUrl,
     };
 };
+
+
+// Reorder projects: the admin sends the ids in their new order
+export const reorderProjects = async (ids) => {
+    if (new Set(ids).size !== ids.length) {
+        throw new Error("DUPLICATE_PROJECT_IDS");
+    }
+
+    const found = await prisma.project.count({ where: { id: { in: ids } } });
+
+    if (found !== ids.length) {
+        throw new Error("PROJECT_NOT_FOUND");
+    }
+
+    await prisma.$transaction(
+        ids.map((id, index) =>
+            prisma.project.update({ where: { id }, data: { sortOrder: index + 1 } })
+        )
+    );
+};

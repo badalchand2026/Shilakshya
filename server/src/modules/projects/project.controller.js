@@ -3,7 +3,8 @@ import fs from "fs/promises";
 
 import {
     createProjectSchema,
-    updateProjectSchema
+    updateProjectSchema,
+    reorderProjectsSchema,
 } from "./project.validation.js";
 
 import {
@@ -12,6 +13,7 @@ import {
     getAdminProjectById,
     updateProject,
     deleteProject,
+    reorderProjects,
 } from "./project.service.js";
 
 
@@ -304,6 +306,43 @@ export const deleteProjectController = async (req, res) => {
         return res.status(error.statusCode || 500).json({
             success: false,
             message: error.message || "Failed to delete project.",
+        });
+    }
+};
+
+
+// Reorder projects (ADMIN only)
+export const reorderProjectsController = async (req, res) => {
+    try {
+        const parsed = reorderProjectsSchema.safeParse(req.body);
+
+        if (!parsed.success) {
+            return res.status(400).json({
+                success: false,
+                message: parsed.error.issues[0]?.message || "Invalid request.",
+            });
+        }
+
+        await reorderProjects(parsed.data.ids);
+
+        return res.status(200).json({
+            success: true,
+            message: "Projects reordered successfully.",
+        });
+    } catch (error) {
+        if (error.message === "DUPLICATE_PROJECT_IDS") {
+            return res.status(400).json({ success: false, message: "Duplicate project IDs are not allowed." });
+        }
+
+        if (error.message === "PROJECT_NOT_FOUND") {
+            return res.status(404).json({ success: false, message: "One or more projects were not found." });
+        }
+
+        console.error("Reorder projects error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Something went wrong while reordering the projects.",
         });
     }
 };
