@@ -272,7 +272,7 @@
 
 /* ---------- modal ---------- */
 .adm-modal-bg { position: fixed; inset: 0; z-index: 60; background: rgba(10, 14, 20, 0.5); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow-y: auto; }
-.adm-modal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-pop); width: 100%; max-width: 760px; display: flex; flex-direction: column; }
+.adm-modal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-pop); width: 100%; max-width: 760px; display: flex; flex-direction: column; margin: auto; /* centres it on the screen; a tall dialog still scrolls from its top */ }
 .adm-modal.narrow { max-width: 460px; }
 .adm-modal.wide { max-width: 980px; }
 .adm-modal-h { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
