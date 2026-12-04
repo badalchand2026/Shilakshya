@@ -12,6 +12,20 @@ export type Metrics = {
   visitors: number; sessions: number; pageviews: number; pagesPerSession: number; avgTimeSec: number; avgScrollDepth: number;
   phoneClicks: number; emailClicks: number; formStarts: number; formSubmits: number; outboundClicks: number; enquiries: number; leadRate: number;
 };
+export type PeriodInquiry = {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  source: string | null;
+  isManual: boolean;
+  serviceRequired: string;
+  projectType: string;
+  projectDetails: string;
+  status: string;
+  createdAt: string;
+};
 export type Summary = {
   current: Metrics;
   previous: Metrics;
@@ -20,6 +34,10 @@ export type Summary = {
   sources: { label: string; value: number }[];
   devices: { label: string; value: number }[];
   topTargets: { label: string; value: number }[];
+  entryPages: { label: string; value: number }[];
+  /** One row per day of the period; `start` is that day's local midnight. */
+  daily: { start: string; visitors: number; sessions: number; pageviews: number; enquiries: number }[];
+  inquiries: PeriodInquiry[];
   lastEventAt: string | null;
   truncated: boolean;
 };
@@ -145,6 +163,117 @@ export function AnalyticsCards({ data }: { data: Summary | null }) {
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ charts (plain SVG, no library) */
+// the same colours the live admin uses for its charts
+export const PALETTE = ["#0b6b53", "#2f7fd1", "#c9a227", "#8b5cf6", "#e07a3f", "#d2517a", "#3aa6a0", "#7b8794"];
+
+export function compact(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0).replace(/\.0$/, "")}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, "")}K`;
+  return String(n);
+}
+const pct = (v: number, total: number) => (total > 0 ? Math.round((v / total) * 1000) / 10 : 0);
+
+/** Daily lines with a grid, axis labels and a legend. */
+export function LineChart({ labels, series, alt }: { labels: string[]; series: { name: string; color: string; values: number[] }[]; alt: string }) {
+  const W = 760;
+  const H = 220;
+  const PADL = 42;
+  const PADB = 26;
+  const PADT = 10;
+  const PADR = 22;
+  const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const nice = Math.ceil(max / step) * step || 1;
+  const n = labels.length;
+  const x = (i: number) => PADL + (n <= 1 ? 0 : (i / (n - 1)) * (W - PADL - PADR));
+  const y = (v: number) => PADT + (1 - v / nice) * (H - PADT - PADB);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(nice * f)).filter((v, i, a) => a.indexOf(v) === i);
+  const every = Math.max(1, Math.ceil(n / 7));
+
+  return (
+    <>
+      <div className="an-scroll">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", minWidth: 480 }} role="img" aria-label={alt}>
+          {ticks.map((t) => (
+            <g key={`t${t}`}>
+              <line x1={PADL} y1={y(t)} x2={W - PADR} y2={y(t)} stroke="var(--line)" strokeWidth="1" />
+              <text x={PADL - 8} y={y(t) + 4} textAnchor="end" fontSize="10.5" fill="var(--muted)">{compact(t)}</text>
+            </g>
+          ))}
+          {labels.map((l, i) =>
+            i % every && i !== n - 1 ? null : (
+              <text key={`x${i}`} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10.5" fill="var(--muted)">{l}</text>
+            ),
+          )}
+          {series.map((s) =>
+            s.values.length === 0 ? null : (
+              <path key={s.name} d={s.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            ),
+          )}
+          {n === 1 && series.map((s) => <circle key={`p${s.name}`} cx={x(0)} cy={y(s.values[0])} r="3.5" fill={s.color} />)}
+        </svg>
+      </div>
+      <div className="an-legend">
+        {series.map((s) => (
+          <span key={s.name}>
+            <i style={{ background: s.color }} />
+            {s.name}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** A colour-coded share bar with a row (count and percentage) for each item. */
+export function Breakdown({ rows, empty = "Nothing recorded yet." }: { rows: { label: string; value: number; title?: string }[]; empty?: string }) {
+  const total = rows.reduce((a, r) => a + r.value, 0);
+  if (!total) return <div className="an-empty">{empty}</div>;
+  return (
+    <div>
+      <div className="an-share">
+        {rows.map((r, i) => (
+          <span key={r.label} title={r.label} style={{ width: `${pct(r.value, total)}%`, background: PALETTE[i % PALETTE.length] }} />
+        ))}
+      </div>
+      <div className="an-rows">
+        {rows.map((r, i) => (
+          <div className="an-row" key={r.label}>
+            <span className="dot" style={{ background: PALETTE[i % PALETTE.length] }} />
+            <span className="lb" title={r.label}>
+              {r.label}
+              {r.title && <small>{r.title}</small>}
+            </span>
+            <span className="n">{compact(r.value)}</span>
+            <span className="pc">{pct(r.value, total)}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="an-panel">
+      <h3>{title}</h3>
+      {sub && <div className="sub">{sub}</div>}
+      {children}
+    </section>
+  );
+}
+
+/** "12/01" labels for the chart axis, from each day's local midnight. */
+export const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+};
+export const dayDate = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export const LoadingNote = () => (
   <div style={{ padding: 24, textAlign: "center" }}>

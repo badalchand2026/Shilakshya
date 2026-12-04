@@ -87,6 +87,30 @@ const top = (map, limit) =>
     .slice(0, limit)
     .map(([label, value]) => ({ label, value }));
 
+const DAY_MS = 86_400_000;
+
+// One row per day of the period (the browser sends days that start at its local midnight).
+function dailyRows(events, inquiries, from, to) {
+  const days = Math.min(400, Math.max(1, Math.round((to - from) / DAY_MS)));
+  const slot = (date) => Math.min(days - 1, Math.max(0, Math.floor((date.getTime() - from) / DAY_MS)));
+  const ev = Array.from({ length: days }, () => []);
+  const inq = Array.from({ length: days }, () => 0);
+  events.forEach((e) => ev[slot(e.createdAt)].push(e));
+  inquiries.forEach((q) => {
+    inq[slot(q.createdAt)] += 1;
+  });
+  return ev.map((rows, i) => {
+    const views = rows.filter((e) => e.type === "PAGEVIEW");
+    return {
+      start: new Date(from + i * DAY_MS).toISOString(),
+      visitors: distinct(views, "visitorId"),
+      sessions: distinct(views, "sessionId"),
+      pageviews: views.length,
+      enquiries: inq[i],
+    };
+  });
+}
+
 export async function getSummary({ from, to, buckets }) {
   const length = to.getTime() - from.getTime();
   const prevFrom = new Date(from.getTime() - length);
@@ -98,7 +122,7 @@ export async function getSummary({ from, to, buckets }) {
       orderBy: { createdAt: "asc" },
       take: 200_000,
     }),
-    prisma.contactInquiry.findMany({ where: { createdAt: { gte: prevFrom, lt: to } }, select: { createdAt: true } }),
+    prisma.contactInquiry.findMany({ where: { createdAt: { gte: prevFrom, lt: to } }, select: { id: true, fullName: true, email: true, phone: true, address: true, source: true, isManual: true, serviceRequired: true, projectType: true, projectDetails: true, status: true, createdAt: true }, orderBy: { createdAt: "desc" } }),
     prisma.analyticsEvent.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
   ]);
 
@@ -119,11 +143,13 @@ export async function getSummary({ from, to, buckets }) {
   });
   // a visit is counted once per session, at its first page
   const seenSessions = new Set();
+  const entries = new Map();
   views.forEach((e) => {
     if (seenSessions.has(e.sessionId)) return;
     seenSessions.add(e.sessionId);
     const source = hostOf(e.referrer ?? "") || "Direct";
     sources.set(source, (sources.get(source) ?? 0) + 1);
+    entries.set(e.path, (entries.get(e.path) ?? 0) + 1); // the page each visit started on
   });
   current
     .filter((e) => e.type === "OUTBOUND_CLICK" || e.type === "PHONE_CLICK" || e.type === "EMAIL_CLICK")
@@ -138,6 +164,9 @@ export async function getSummary({ from, to, buckets }) {
     sources: top(sources, 8),
     devices: top(devices, 4),
     topTargets: top(targets, 8),
+    entryPages: top(entries, 8),
+    daily: dailyRows(current, currentInquiries, from.getTime(), to.getTime()),
+    inquiries: currentInquiries.slice(0, 200),
     lastEventAt: latest?.createdAt ?? null,
     truncated: events.length >= 200_000,
   };

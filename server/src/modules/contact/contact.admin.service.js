@@ -56,6 +56,10 @@ export const getAllContactInquiries = async ({
         phone: true,
         serviceRequired: true,
         projectType: true,
+        projectDetails: true,
+        source: true,
+        address: true,
+        isManual: true,
         status: true,
         createdAt: true,
       },
@@ -92,6 +96,9 @@ export const getContactInquiryById = async (id) => {
       serviceRequired: true,
       projectType: true,
       projectDetails: true,
+      source: true,
+      address: true,
+      isManual: true,
       privacyAccepted: true,
       status: true,
       createdAt: true,
@@ -143,4 +150,26 @@ export const deleteContactInquiry = async (id) => {
   });
 
   return inquiry;
+};
+
+
+
+// add a lead by hand (phone call, walk-in, referral ...)
+export const createManualLead = async (data) => {
+  return prisma.contactInquiry.create({
+    data: {
+      fullName: data.name,
+      phone: data.phone || null,
+      email: data.email || null,
+      address: data.address || null,
+      source: data.source,
+      // the website form's required fields do not apply to a lead typed in by the team
+      serviceRequired: "Not specified",
+      projectType: "Not specified",
+      projectDetails: data.message || "No notes added.",
+      privacyAccepted: false,
+      isManual: true,
+    },
+    select: { id: true, fullName: true, status: true, createdAt: true },
+  });
 };

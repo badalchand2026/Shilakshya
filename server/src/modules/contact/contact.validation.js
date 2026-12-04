@@ -45,3 +45,26 @@ export const createContactInquirySchema = z.object({
       error: "You must accept the Privacy Policy.",
     }),
 });
+
+// A lead typed in by the team (phone call, walk-in, referral ...). A phone number or an email is enough.
+export const LEAD_SOURCES = ["meta-ads", "phone", "walk-in", "referral", "other"];
+
+export const createManualLeadSchema = z
+  .object({
+    name: z.string().trim().min(2, "Please enter the name.").max(100, "Name cannot exceed 100 characters."),
+    phone: z.string().trim().max(20, "Phone number cannot exceed 20 characters.").optional().or(z.literal("")),
+    email: z
+      .string()
+      .trim()
+      .max(255, "Email cannot exceed 255 characters.")
+      .refine((v) => v === "" || z.email().safeParse(v).success, "Please provide a valid email address.")
+      .transform((v) => v.toLowerCase())
+      .optional(),
+    address: z.string().trim().max(200, "Address cannot exceed 200 characters.").optional().or(z.literal("")),
+    source: z.enum(LEAD_SOURCES, { error: "Please choose where the lead came from." }),
+    message: z.string().trim().max(600, "Notes cannot exceed 600 characters.").optional().or(z.literal("")),
+  })
+  .refine((v) => Boolean(v.phone) || Boolean(v.email), {
+    message: "Enter a phone number or an email (or both).",
+    path: ["phone"],
+  });

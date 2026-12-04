@@ -1,4 +1,5 @@
-import { getAllContactInquiries, getContactInquiryById, updateContactInquiryStatus, deleteContactInquiry} from "./contact.admin.service.js";
+import { getAllContactInquiries, getContactInquiryById, updateContactInquiryStatus, deleteContactInquiry, createManualLead } from "./contact.admin.service.js";
+import { createManualLeadSchema } from "./contact.validation.js";
 
 
 
@@ -208,6 +209,37 @@ export const deleteContactInquiryController = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to delete contact inquiry.",
+    });
+  }
+};
+
+
+// Add a lead by hand (ADMIN only)
+export const createManualLeadController = async (req, res) => {
+  try {
+    const parsed = createManualLeadSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: parsed.error.issues[0]?.message || "Please check the details and try again.",
+        errors: parsed.error.issues.map((i) => ({ field: i.path.join("."), message: i.message })),
+      });
+    }
+
+    const lead = await createManualLead(parsed.data);
+
+    return res.status(201).json({
+      success: true,
+      message: "Lead added successfully.",
+      data: { lead },
+    });
+  } catch (error) {
+    console.error("Create manual lead error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while adding the lead.",
     });
   }
 };
