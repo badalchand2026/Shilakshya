@@ -63,3 +63,9 @@ export const updateProjectSchema = createProjectSchema
         (data) => Object.keys(data).length > 0,
         "Please provide at least one field to update."
     );
+
+
+// Reorder projects
+export const reorderProjectsSchema = z.object({
+    ids: z.array(z.string().uuid("Invalid project ID.")).min(1, "At least one project ID is required."),
+});

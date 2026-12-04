@@ -7,6 +7,7 @@ import {
     getAdminProjectByIdController,
     updateProjectController,
     deleteProjectController,
+    reorderProjectsController,
 } from "./project.controller.js";
 
 import { authenticate } from "../../middlewares/auth.middleware.js";
@@ -30,6 +31,14 @@ router.get(
     authenticate,
     authorizeRoles("ADMIN"),
     getAllAdminProjectsController
+);
+
+// Reorder projects (must be before /:id)
+router.patch(
+    "/reorder",
+    authenticate,
+    authorizeRoles("ADMIN"),
+    reorderProjectsController
 );
 
 // Get Project By ID
