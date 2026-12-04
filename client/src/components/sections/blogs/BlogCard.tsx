@@ -7,7 +7,7 @@ import type { BlogSummary } from "@/types/blog";
 export default function BlogCard({ blog }: { blog: BlogSummary }) {
   const href = `/blog/${blog.slug}`;
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl bg-white shadow-md transition-shadow hover:shadow-xl">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl">
       <Link href={href} tabIndex={-1} aria-hidden className="block overflow-hidden">
         <BlogImage
           src={blog.featuredImage}

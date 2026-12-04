@@ -1,4 +1,5 @@
 import { BadgeCheck, CheckCircle2, icons } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import { fallbackWhyChooseUs } from "@/data/why-choose-us-fallback";
 import type { WhyChooseUsItem } from "@/types/project";
 
@@ -15,7 +16,7 @@ function iconFor(name: string) {
 // Only accept simple CSS colours (#hex or a colour word) from the admin; anything else falls back to the brand navy.
 const safeColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color.trim()) || /^[a-z]{3,20}$/i.test(color.trim()) ? color.trim() : "#041e42");
 
-function Item({ item, side }: { item: WhyChooseUsItem; side: "left" | "right" }) {
+function Item({ item, side, index }: { item: WhyChooseUsItem; side: "left" | "right"; index: number }) {
   const Icon = iconFor(item.icon);
   const badge = (
     <span className="mt-6 flex h-12 w-12 shrink-0 items-center justify-center rounded text-white" style={{ backgroundColor: safeColor(item.color) }}>
@@ -40,11 +41,12 @@ function Item({ item, side }: { item: WhyChooseUsItem; side: "left" | "right" })
 
   // Left column: text then icon on desktop. Right column (and mobile): icon then text.
   return (
-    <li className="mb-4 flex items-start gap-4 md:mb-12">
+    // Left column slides in from the left, right column from the right, one after another.
+    <Reveal as="li" direction={side} delay={index * 130} className="mb-4 flex items-start gap-4 md:mb-12">
       <span className={side === "left" ? "md:hidden" : undefined}>{badge}</span>
       {text}
       {side === "left" && <span className="hidden md:block">{badge}</span>}
-    </li>
+    </Reveal>
   );
 }
 
@@ -58,35 +60,37 @@ export default function WhyChooseUs({ items }: { items: WhyChooseUsItem[] }) {
   return (
     <section className="overflow-hidden bg-white px-4 py-14 md:px-8 md:py-20 lg:px-16">
       <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-12 text-center">
+        <Reveal className="mb-12 text-center">
           <h2 className="text-4xl font-bold text-navy-900 md:text-5xl">
             Why <span className="bg-linear-to-r from-gold-500 to-[#8a6c14] bg-clip-text text-transparent">Choose Us</span>
           </h2>
           <div className="mx-auto mt-5 h-1 w-48 bg-navy-900" />
-        </div>
+        </Reveal>
 
         <div className="flex flex-col justify-between md:flex-row">
           <ul className="w-full md:w-1/3">
-            {left.map((item) => (
-              <Item key={item.id} item={item} side="left" />
+            {left.map((item, i) => (
+              <Item key={item.id} item={item} side="left" index={i} />
             ))}
           </ul>
 
-          <div className="my-8 flex w-full items-center justify-center md:my-0 md:w-1/3">
+          <Reveal direction="zoom" delay={150} className="my-8 flex w-full items-center justify-center md:my-0 md:w-1/3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/sections/why-worker.png" alt="Construction worker with yellow helmet" loading="lazy" className="h-96 max-w-full" />
-          </div>
+          </Reveal>
 
           <ul className="w-full md:w-1/3">
-            {right.map((item) => (
-              <Item key={item.id} item={item} side="right" />
+            {right.map((item, i) => (
+              <Item key={item.id} item={item} side="right" index={i} />
             ))}
           </ul>
         </div>
 
-        <p className="mx-auto mt-8 max-w-2xl text-center text-lg font-bold text-gray-900 md:mt-12">
-          We are driven by strong core values and invest in Nepal&apos;s future while striving for aesthetic excellence.
-        </p>
+        <Reveal direction="fade">
+          <p className="mx-auto mt-8 max-w-2xl text-center text-lg font-bold text-gray-900 md:mt-12">
+            We are driven by strong core values and invest in Nepal&apos;s future while striving for aesthetic excellence.
+          </p>
+        </Reveal>
       </div>
     </section>
   );

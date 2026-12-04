@@ -1,5 +1,6 @@
 import { pageMetadata } from "@/lib/site-content";
 import BlogCard from "@/components/sections/blogs/BlogCard";
+import Reveal from "@/components/motion/Reveal";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
 import Pagination from "@/components/ui/Pagination";
@@ -22,8 +23,10 @@ export default async function BlogsPage({ searchParams }: { searchParams: Promis
           {blogs.length > 0 ? (
             <>
               <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                {blogs.map((blog) => (
-                  <BlogCard key={blog.id} blog={blog} />
+                {blogs.map((blog, index) => (
+                  <Reveal key={blog.id} delay={(index % 3) * 120} className="h-full">
+                    <BlogCard blog={blog} />
+                  </Reveal>
                 ))}
               </div>
               <Pagination current={pagination.currentPage} total={pagination.totalPages} basePath="/blogs" />

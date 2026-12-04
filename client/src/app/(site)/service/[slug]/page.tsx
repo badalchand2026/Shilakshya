@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import ServiceIcon from "@/components/sections/services/ServiceIcon";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
@@ -43,7 +44,7 @@ export default async function ServiceDetailPage({ params }: Props) {
           </Link>
 
           <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-            <div>
+            <Reveal direction="left">
               <div className="overflow-hidden rounded-xl bg-ice-100 shadow-md">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={assetUrl(service.imageUrl)} alt={service.imageAlt ?? service.title} className="aspect-4/3 w-full object-cover" />
@@ -53,9 +54,9 @@ export default async function ServiceDetailPage({ params }: Props) {
                 <h2 className="font-heading text-2xl font-bold text-navy-900">About this service</h2>
               </div>
               <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-slate-700">{service.description}</p>
-            </div>
+            </Reveal>
 
-            <aside className="h-fit rounded-xl bg-ice-50 p-6 sm:p-8 lg:sticky lg:top-28">
+            <Reveal as="aside" direction="right" delay={150} className="h-fit rounded-xl bg-ice-50 p-6 sm:p-8 lg:sticky lg:top-28">
               {service.category.trim() && (
                 <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-gold-600">{service.category.trim()}</p>
               )}
@@ -79,7 +80,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                   Call {siteConfig.phone.replace("+977 ", "")}
                 </a>
               </div>
-            </aside>
+            </Reveal>
           </div>
         </Container>
       </section>
@@ -89,8 +90,9 @@ export default async function ServiceDetailPage({ params }: Props) {
           <Container>
             <h2 className="mb-8 text-center font-heading text-3xl font-bold text-navy-900">Other services</h2>
             <div className="grid gap-6 md:grid-cols-3">
-              {related.map((item) => (
-                <Link key={item.id} href={`/service/${item.slug}`} className="group rounded-xl bg-white p-6 shadow-md transition-shadow hover:shadow-lg">
+              {related.map((item, index) => (
+                <Reveal key={item.id} delay={index * 120} className="h-full">
+                <Link href={`/service/${item.slug}`} className="group block h-full rounded-xl bg-white p-6 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
                   <span className="mb-4 flex items-center">
                     <ServiceIcon title={item.title} />
                     <span className="font-heading text-xl font-bold text-slate-800">{item.title}</span>
@@ -100,6 +102,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                     Learn more <ChevronRight size={16} className="ml-1 transition-transform group-hover:translate-x-1" aria-hidden />
                   </span>
                 </Link>
+                </Reveal>
               ))}
             </div>
           </Container>

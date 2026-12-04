@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import Container from "@/components/ui/Container";
 import { assetUrl } from "@/lib/api";
 import { cn, formatMonthYear } from "@/lib/utils";
@@ -21,7 +22,7 @@ export default function LatestProjects({ projects, categories, intro }: { projec
       <div aria-hidden className="absolute bottom-0 right-0 h-96 w-96 translate-x-1/3 translate-y-1/3 rounded-full bg-amber-100 opacity-20 blur-3xl" />
 
       <Container className="relative">
-        <div className="mb-12 text-center">
+        <Reveal className="mb-12 text-center">
           <h2 className="mb-4 text-3xl font-bold text-slate-800 md:text-5xl">
             Our Latest <span className="bg-linear-to-r from-gold-500 to-[#8a6c14] bg-clip-text text-transparent">Projects</span>
           </h2>
@@ -29,10 +30,16 @@ export default function LatestProjects({ projects, categories, intro }: { projec
           <p className="mx-auto max-w-2xl text-lg text-slate-600">
             {intro}
           </p>
-        </div>
+        </Reveal>
 
         {categories.length > 0 && (
-          <div role="group" aria-label="Filter projects by category" className="mb-12 flex flex-wrap justify-center gap-2 md:gap-4">
+          <Reveal
+            direction="fade"
+            delay={150}
+            role="group"
+            aria-label="Filter projects by category"
+            className="mb-12 flex flex-wrap justify-center gap-2 md:gap-4"
+          >
             <button
               type="button"
               onClick={() => setActive("all")}
@@ -52,13 +59,18 @@ export default function LatestProjects({ projects, categories, intro }: { projec
                 {category.name}
               </button>
             ))}
-          </div>
+          </Reveal>
         )}
 
         {visible.length > 0 ? (
           <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
-            {visible.map((project) => (
-              <li key={project.id} className="group overflow-hidden rounded-xl bg-white shadow-md transition-all duration-500 hover:shadow-xl">
+            {visible.map((project, index) => (
+              <Reveal
+                as="li"
+                key={project.id}
+                delay={(index % 3) * 120}
+                className="group overflow-hidden rounded-xl bg-white shadow-md transition-all duration-500 hover:shadow-xl"
+              >
                 <div className="relative h-72 overflow-hidden bg-ice-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -78,21 +90,21 @@ export default function LatestProjects({ projects, categories, intro }: { projec
                     </div>
                   )}
                 </div>
-              </li>
+              </Reveal>
             ))}
           </ul>
         ) : (
           <p className="py-16 text-center text-lg text-slate-600">No projects found in this category.</p>
         )}
 
-        <div className="mt-12 text-center">
+        <Reveal className="mt-12 text-center">
           <Link
             href="/gallery"
             className="inline-flex items-center rounded-lg bg-navy-900 px-8 py-3 text-lg font-medium text-white shadow-md transition-all duration-300 hover:scale-105 hover:bg-slate-900 hover:shadow-lg"
           >
             View All Projects <ArrowRight size={20} className="ml-2" aria-hidden />
           </Link>
-        </div>
+        </Reveal>
       </Container>
     </section>
   );

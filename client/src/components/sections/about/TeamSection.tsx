@@ -1,6 +1,7 @@
 import { getTexts } from "@/lib/site-content";
 import { Facebook, Instagram, Linkedin, Mail, Twitter } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import { assetUrl } from "@/lib/api";
 import type { TeamMember } from "@/types/about";
 
@@ -68,7 +69,7 @@ export default async function TeamSection({ members }: { members: TeamMember[] }
   return (
     <section className="bg-white py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-16 text-center">
+        <Reveal className="mb-16 text-center">
           <h2 className="mb-4 text-4xl font-bold text-gray-900">
             Meet <span className="bg-linear-to-r from-gold-500 to-[#8a6c14] bg-clip-text text-transparent">Our Team</span>
           </h2>
@@ -76,11 +77,13 @@ export default async function TeamSection({ members }: { members: TeamMember[] }
           <p className="mx-auto max-w-3xl text-lg text-gray-600">
             {t("about.team.intro")}
           </p>
-        </div>
+        </Reveal>
 
         <div className="mx-auto flex max-w-280 flex-col gap-6 md:gap-7.5">
-          {members.map((member) => (
-            <MemberCard key={member.id} member={member} />
+          {members.map((member, index) => (
+            <Reveal key={member.id} direction={index % 2 === 0 ? "left" : "right"}>
+              <MemberCard member={member} />
+            </Reveal>
           ))}
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { getTexts } from "@/lib/site-content";
 import Link from "next/link";
+import Reveal from "@/components/motion/Reveal";
 import { cn } from "@/lib/utils";
 
 type Step = { title: string; text: string; meta?: string[]; cta: string; href: string; final?: boolean; icon: string[] };
@@ -35,19 +36,19 @@ const steps: Step[] = [
 export default async function PlanTools() {
   const t = await getTexts();
   return (
-    <section className="bg-linear-to-b from-white to-ice-50 px-4 pb-16 pt-14 max-sm:px-4 max-sm:pb-12 max-sm:pt-10">
+    <section id="plan-tools" className="scroll-mt-32 bg-linear-to-b from-white to-ice-50 px-4 pb-16 pt-14 max-sm:px-4 max-sm:pb-12 max-sm:pt-10">
       <div className="mx-auto max-w-270">
-        <div className="text-center">
+        <Reveal className="text-center">
           <h2 className="font-heading text-[clamp(24px,3.6vw,36px)] font-bold tracking-tight text-navy-900">{t("home.plan.title")}</h2>
           <div className="mx-auto mt-3.5 h-0.75 w-15 rounded-sm bg-gold-500" />
           <p className="mx-auto mt-3.5 max-w-165 text-[15.5px] leading-[1.65] text-[#5b7ba8]">
             {t("home.plan.intro")}
           </p>
-        </div>
+        </Reveal>
 
         <ol className="mt-10.5 grid list-none grid-cols-3 gap-8.5 p-0 max-[880px]:mt-8.5 max-[880px]:grid-cols-1 max-[880px]:gap-0">
           {steps.map((step, index) => (
-            <li key={step.title} className="group flex">
+            <Reveal as="li" key={step.title} delay={index * 160} className="group flex">
               <Link
                 href={step.href}
                 className={cn(
@@ -100,13 +101,15 @@ export default async function PlanTools() {
                   </span>
                 </span>
               </Link>
-            </li>
+            </Reveal>
           ))}
         </ol>
 
-        <p className="mx-auto mt-9.5 max-w-[62ch] text-center text-[13.5px] leading-[1.6] text-[#5b7ba8] max-[640px]:mt-7.5 max-[640px]:text-left">
-          Both calculators are free, need no sign-up and take about two minutes.
-        </p>
+        <Reveal direction="fade" delay={300}>
+          <p className="mx-auto mt-9.5 max-w-[62ch] text-center text-[13.5px] leading-[1.6] text-[#5b7ba8] max-[640px]:mt-7.5 max-[640px]:text-left">
+            Both calculators are free, need no sign-up and take about two minutes.
+          </p>
+        </Reveal>
       </div>
     </section>
   );

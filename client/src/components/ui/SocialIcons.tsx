@@ -21,7 +21,7 @@ export default function SocialIcons({ className = "" }: { className?: string }) 
           target="_blank"
           rel="noreferrer"
           aria-label={name}
-          className="text-white transition-colors hover:text-gold-500"
+          className="text-white transition-all duration-300 hover:-translate-y-1 hover:scale-110 hover:text-gold-500"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7" aria-hidden>
             <path d={paths[name]} />

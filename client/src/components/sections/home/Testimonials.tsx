@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Star, UserRound } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import { assetUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Testimonial } from "@/types/testimonial";
@@ -26,7 +27,7 @@ export default function Testimonials({ testimonials, intro }: { testimonials: Te
   return (
     <section className="flex flex-col items-center justify-center bg-[#e9e9e9] p-4 py-14 md:p-8 md:py-20">
       <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-16 text-center">
+        <Reveal className="mb-16 text-center">
           <h2 className="mb-4 text-3xl font-bold text-gray-900 md:text-5xl">
             What Our <span className="inline-block bg-linear-to-r from-gold-500 to-[#8a6c14] bg-clip-text text-transparent">Clients Say</span>
           </h2>
@@ -34,9 +35,10 @@ export default function Testimonials({ testimonials, intro }: { testimonials: Te
           <p className="mx-auto max-w-3xl text-xl text-gray-900">
             {intro}
           </p>
-        </div>
+        </Reveal>
 
-        <div
+        <Reveal
+          delay={150}
           className="relative overflow-hidden rounded-2xl bg-white shadow-xl"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
@@ -124,7 +126,7 @@ export default function Testimonials({ testimonials, intro }: { testimonials: Te
               ))}
             </div>
           )}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

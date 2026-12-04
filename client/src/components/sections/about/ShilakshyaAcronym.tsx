@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Handshake, Landmark, Leaf, Lightbulb, Palette, Scale, ShieldCheck, Sprout, HardHat } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import { cn } from "@/lib/utils";
 
 // Blue and amber alternate, as on the live site. Full class names are written out so Tailwind can see them.
@@ -36,7 +37,7 @@ export default function ShilakshyaAcronym() {
   return (
     <section className="bg-gray-50 py-10">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-12 flex flex-wrap justify-center gap-3 md:gap-4" role="tablist" aria-label="What SHILAKSHYA stands for">
+        <Reveal className="mb-12 flex flex-wrap justify-center gap-3 md:gap-4" role="tablist" aria-label="What SHILAKSHYA stands for">
           {letters.map((item, index) => (
             <button
               key={`${item.letter}-${index}`}
@@ -56,7 +57,7 @@ export default function ShilakshyaAcronym() {
               {item.letter}
             </button>
           ))}
-        </div>
+        </Reveal>
 
         <div className="relative mb-12 h-40 overflow-hidden" aria-live="polite">
           {letters.map((item, index) => {
@@ -84,12 +85,14 @@ export default function ShilakshyaAcronym() {
         </div>
 
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {letters.map((item) => {
+          {letters.map((item, index) => {
             const Icon = item.icon;
             return (
-              <li
+              <Reveal
+                as="li"
                 key={`${item.title}-card`}
-                className={cn("rounded-lg border-l-4 bg-white p-6 shadow-md transition-all duration-300 hover:shadow-lg", item.tone.border)}
+                delay={(index % 3) * 110}
+                className={cn("rounded-lg border-l-4 bg-white p-6 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg", item.tone.border)}
                 onMouseEnter={() => setPaused(true)}
                 onMouseLeave={() => setPaused(false)}
               >
@@ -105,7 +108,7 @@ export default function ShilakshyaAcronym() {
                     <p className="text-sm text-gray-600">{item.description}</p>
                   </div>
                 </div>
-              </li>
+              </Reveal>
             );
           })}
         </ul>

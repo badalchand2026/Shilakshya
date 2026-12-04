@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
 import { assetUrl } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import type { GalleryItem } from "@/types/gallery";
@@ -51,7 +52,7 @@ export default function GalleryGrid({ items }: { items: GalleryItem[] }) {
     <>
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item, index) => (
-          <li key={item.id}>
+          <Reveal as="li" key={item.id} direction="zoom" delay={(index % 3) * 100}>
             <button
               type="button"
               onClick={(e) => open(index, e.currentTarget)}
@@ -71,7 +72,7 @@ export default function GalleryGrid({ items }: { items: GalleryItem[] }) {
                 <span className="line-clamp-1 font-heading text-base font-semibold text-white">{item.title}</span>
               </span>
             </button>
-          </li>
+          </Reveal>
         ))}
       </ul>
 
@@ -80,11 +81,11 @@ export default function GalleryGrid({ items }: { items: GalleryItem[] }) {
           role="dialog"
           aria-modal="true"
           aria-label={current.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-6"
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/85 p-3 sm:p-6"
           onClick={close}
         >
           <div
-            className="relative flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+            className="relative flex max-h-full w-full max-w-6xl animate-modal-in flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -103,7 +104,7 @@ export default function GalleryGrid({ items }: { items: GalleryItem[] }) {
                 key={current.id}
                 src={assetUrl(current.imageUrl)}
                 alt={current.imageAlt ?? current.title}
-                className="max-h-[68vh] w-full object-contain"
+                className="max-h-[68vh] w-full animate-fade-in object-contain"
               />
               {items.length > 1 && (
                 <>
