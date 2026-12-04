@@ -7,7 +7,7 @@ const step = (ms: number) => ({ animationDelay: `${ms}ms` });
 export default async function Hero() {
   const t = await getTexts();
   return (
-    <section className="relative flex min-h-[calc(100vh-130px)] items-center justify-center overflow-hidden bg-navy-900 text-white">
+    <section className="relative flex min-h-[calc(100vh-7rem)] items-center justify-center overflow-hidden bg-navy-900 text-white">
       <video
         autoPlay
         muted
