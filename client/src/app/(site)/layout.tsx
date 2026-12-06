@@ -7,9 +7,8 @@ import TopBar from "@/components/layout/TopBar";
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {/* The contact strip and the menu slide away while scrolling down and come back when scrolling up */}
-      <StickyHeader>
-        <TopBar />
+      {/* Scrolling down: the contact strip goes away, the main menu stays pinned at the top */}
+      <StickyHeader topBar={<TopBar />}>
         <Navbar />
       </StickyHeader>
       <Tracker />
